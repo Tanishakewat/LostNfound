@@ -82,7 +82,7 @@ def see_claim(request,item_id,claim_id):
         i = Item.objects.get(pk=item_id)
         c = i.claim_set.get(pk=claim_id)
         context = {"i":i,"c":c}
-        return HttpResponse(render(request,"lostNfound/see_claim.html",context))
+        return HttpResponse(render(request,"lostNfound/see_claim_detail.html",context))
     except:
         return HttpResponse("claim number "+str(claim_id)+" for item "+str(item_id)+" doesn't exist.")
 
@@ -90,7 +90,7 @@ def see_Claim(request,claim_id):
     try:
         c = Claim.objects.get(pk=claim_id)
         context = {"c":c}
-        return HttpResponse(render(request,"lostNfound/see_Claim.html",context))
+        return HttpResponse(render(request,"lostNfound/see_claim_items.html",context))
     except:
         return HttpResponse("claim number "+str(claim_id)+" doesn't exist.")
 
