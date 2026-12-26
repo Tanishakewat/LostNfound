@@ -1,15 +1,19 @@
-from django.shortcuts import render
-from django.http import HttpResponse
-from .models import Item,Claim,Person
+from django.shortcuts import get_object_or_404, render
+from django.http import HttpResponse, HttpResponseBadRequest
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_POST
+from django.utils.dateparse import parse_date
+from .models import Item, Claim, Person
 from django.utils import timezone
-import datetime
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 # Create your views here.
 
 def similarity(d1,d2):
-    documents = [d1,d2]
-    tfidf = TfidfVectorizer().fit_transform(documents)
+    try:
+        tfidf = TfidfVectorizer().fit_transform([d1, d2])
+    except ValueError:
+        return 0.0
     ps = tfidf * tfidf.T
     s = ps[0,1]
     return float(s)
@@ -17,6 +21,8 @@ def similarity(d1,d2):
 def distance(word1,word2):
     len_1=len(word1)
     len_2=len(word2)
+    if not len_1 or not len_2:
+        return 0 if len_1 == len_2 else 1
     x =[[0]*(len_2+1) for _ in range(len_1+1)]#the matrix whose last element ->edit distance
     for i in range(0,len_1+1): #initialization of base case values
         x[i][0]=i
@@ -63,119 +69,111 @@ def straighten(keywords):
     keywords = ",".join(k)
     return keywords
 
+@require_GET
 def search(request):
-    return HttpResponse(render(request,"lostNfound/search.html",{}))
+    return render(request,"lostNfound/search.html",{})
 
+@require_GET
 def index(request):
-    return HttpResponse(render(request,"lostNfound/index.html",{}))
+    return render(request,"lostNfound/index.html",{})
 
+@require_GET
 def item(request,item_id):
-    try:
-        i = Item.objects.get(pk=item_id)
-        context = {"i":i}
-        return HttpResponse(render(request, "lostNfound/item.html",context))
-    except:
-        return HttpResponse("item number "+str(item_id)+"doesn't exist")
+    i = get_object_or_404(Item, pk=item_id)
+    return render(request, "lostNfound/item.html", {"i":i})
 
+@require_GET
 def see_claim(request,item_id,claim_id):
-    try:
-        i = Item.objects.get(pk=item_id)
-        c = i.claim_set.get(pk=claim_id)
-        context = {"i":i,"c":c}
-        return HttpResponse(render(request,"lostNfound/see_claim_detail.html",context))
-    except:
-        return HttpResponse("claim number "+str(claim_id)+" for item "+str(item_id)+" doesn't exist.")
+    i = get_object_or_404(Item, pk=item_id)
+    c = get_object_or_404(i.claim_set, pk=claim_id)
+    return render(request,"lostNfound/see_claim_detail.html",{"i":i,"c":c})
 
+@require_GET
 def see_Claim(request,claim_id):
-    try:
-        c = Claim.objects.get(pk=claim_id)
-        context = {"c":c}
-        return HttpResponse(render(request,"lostNfound/see_claim_items.html",context))
-    except:
-        return HttpResponse("claim number "+str(claim_id)+" doesn't exist.")
+    c = get_object_or_404(Claim, pk=claim_id)
+    return render(request,"lostNfound/see_claim_items.html",{"c":c})
 
+@require_GET
 def see_Person(request,person_id):
-    try:
-        person = Person.objects.get(pk=person_id)
-        context = {"p":person, "login":False}
-        return HttpResponse(render(request,"lostNfound/see_Person.html",context))
-    except:
-        return HttpResponse("Person with id "+str(person_id)+" doesn't exist.")
+    person = get_object_or_404(Person, pk=person_id)
+    return render(request,"lostNfound/see_Person.html",{"p":person, "login":False})
 
+@require_POST
 def login(request):
-    username = request.POST["username"]
-    password = request.POST["password"]
+    username = request.POST.get("username", "").strip()
+    password = request.POST.get("password", "")
     if not username:
         return HttpResponse("Please enter the username.")
-    try:
-        person = Person.objects.get(username=username)
-    except:
+    people = list(Person.objects.filter(username=username))
+    if not people:
         return HttpResponse("This username is not registered")
     if not password:
-        context = {"p":person, "login":False}
-    elif password != person.password :
+        return HttpResponse("Please enter the password.")
+    matching_people = [person for person in people if person.check_password(password)]
+    if not matching_people:
         return HttpResponse("Incorrect Password")
-    context = {"p":person, "login":True}
-    return HttpResponse(render(request,"lostNfound/see_Person.html",context))
+    if len(matching_people) != 1:
+        return HttpResponse("More than 1 users with same username and password.")
+    return render(request,"lostNfound/see_Person.html",{"p":matching_people[0], "login":True})
 
+@require_GET
 def claim(request, item_id):
-    i = Item.objects.get(pk=item_id)
-    context = {"i":i}
-    return HttpResponse(render(request,"lostNfound/claim.html",context))
+    i = get_object_or_404(Item, pk=item_id)
+    return render(request,"lostNfound/claim.html",{"i":i})
 
+@require_GET
 def Request(request):
-    return HttpResponse(render(request,"lostNfound/Request.html",{}))
+    return render(request,"lostNfound/Request.html",{})
 
+@require_GET
 def initiate_dissolve(request, item_id):
-    i =Item.objects.get(pk=item_id)
-    context={"i":i}
-    return HttpResponse(render(request,"lostNfound/initiate_dissolve.html",context))
+    i = get_object_or_404(Item, pk=item_id)
+    return render(request,"lostNfound/initiate_dissolve.html",{"i":i})
 
+@require_GET
 def Registration(request):
-    return HttpResponse(render(request,"lostNfound/Registration.html",{}))
+    return render(request,"lostNfound/Registration.html",{})
 
+@require_GET
 def file_report(request, criminal_id):
-    criminal = Person.objects.get(pk=criminal_id)
-    context = {"criminal":criminal}
-    return HttpResponse(render(request,"lostNfound/Report.html",context))
+    criminal = get_object_or_404(Person, pk=criminal_id)
+    return render(request,"lostNfound/Report.html",{"criminal":criminal})
 
+@require_POST
 def report(request):
-    criminal = request.POST["criminal"]
-    reportee = request.POST["reportee"]
-    password = request.POST["password"]
-    description = request.POST["description"]
+    criminal = request.POST.get("criminal", "")
+    reportee = request.POST.get("reportee", "")
+    password = request.POST.get("password", "")
+    description = request.POST.get("description", "")
     if (not criminal) or (not reportee) or (not password) or (not description) :
         return HttpResponse("Please complete the form. Every field is necessary.")
-    try:
-        criminal = Person.objects.get(username=criminal)
-    except:
+    criminal = Person.objects.filter(username=criminal).first()
+    if criminal is None:
         return HttpResponse("The person you want to report doesn't exist")
-    try:
-        reportee = Person.objects.get(username=reportee)
-    except:
+    reportee = Person.objects.filter(username=reportee).first()
+    if reportee is None:
         return HttpResponse("Your username is not registered.")
-    if reportee.password != password:
+    if not reportee.check_password(password):
         return HttpResponse("Incorrect password.")
     if request.POST.get("make"):
         report = reportee.reports.create(
             criminal = criminal,
             description = description,
         )
-        report.save()
-        criminal.crimes.add(report)
         return HttpResponse("The report has been made. You can view it on your dashboard. Dont worry. Noone else will be be able to see the report.")
     elif request.POST.get("clear"):
-        report = reportee.reports.get(criminal=criminal)
-        report.delete()
+        reportee.reports.filter(criminal=criminal).delete()
         return HttpResponse("The report has been cleared. Check your dashboard to see if it is reflected.")
+    return HttpResponseBadRequest("Choose whether to make or clear the report.")
 
+@require_POST
 def search_result(request):
-    sus_name=request.POST["name"]
-    sus_owner=request.POST["owner"]
-    sus_date=request.POST["date"]
-    sus_keywords=request.POST["keywords"]
-    sus_location=request.POST["location"]
-    sus_description=request.POST["description"]
+    sus_name=request.POST.get("name", "")
+    sus_owner=request.POST.get("owner", "")
+    sus_date=request.POST.get("date", "")
+    sus_keywords=request.POST.get("keywords", "")
+    sus_location=request.POST.get("location", "")
+    sus_description=request.POST.get("description", "")
     if request.POST.get("items"):
         L = Item.objects.all()
         isclaim = False
@@ -189,7 +187,10 @@ def search_result(request):
         for token in sus_name.split():
             L = L.filter(name__icontains=token)
     if sus_date:
-        L = L.filter(date__lte=sus_date)
+        search_date = parse_date(sus_date)
+        if search_date is None:
+            return HttpResponseBadRequest("Enter a valid date.")
+        L = L.filter(date__lte=search_date)
     if sus_owner:
         sus_owner = sus_owner.lower()
         for token in sus_owner.split():
@@ -218,161 +219,154 @@ def search_result(request):
         L = [i for i in L if similarity(sus_description,i.description) >= threshold]
 
     context = {"L":L,"isclaim":isclaim}
-    return HttpResponse(render(request, "lostNfound/search_result.html",context))
+    return render(request, "lostNfound/search_result.html",context)
 
+@require_POST
 def dissolve_Request(request):
-    item_id=request.POST["id"]
-    password=request.POST["password"]
-    try:
-        i = Item.objects.get(pk=item_id)
-    except:
-        return HttpResponse("The id "+str(i.id)+" does not exist.")
+    item_id=request.POST.get("id", "")
+    password=request.POST.get("password", "")
+    if not item_id:
+        return HttpResponseBadRequest("Please enter the item id.")
+    i = get_object_or_404(Item, pk=item_id)
     return HttpResponse(i.dissolve(password))
 
+@require_POST
 def dissolve_claim(request):
-    item_id = request.POST['item_id']
-    claim_id = request.POST['claim_id']
-    password = request.POST['password']
+    item_id = request.POST.get('item_id', '')
+    claim_id = request.POST.get('claim_id', '')
+    password = request.POST.get('password', '')
     if not item_id:
-        return HttpResponse("please write the item id in the form")
+        return HttpResponseBadRequest("please write the item id in the form")
     if not claim_id:
-        return HttpResponse("please write the claim_id in the form")
-    i = Item.objects.get(pk=item_id)
+        return HttpResponseBadRequest("please write the claim_id in the form")
+    i = get_object_or_404(Item, pk=item_id)
     if request.POST.get("dissolve"):
-        c = i.claim_set.get(pk=claim_id)
+        c = get_object_or_404(i.claim_set, pk=claim_id)
         return HttpResponse(c.dissolve(password))
     return HttpResponse(i.unlink(claim_id,password))
 
+@require_POST
 def make_Request(request):
-    password=request.POST["password"]
-    username=request.POST["username"]
+    password=request.POST.get("password", "")
+    username=request.POST.get("username", "").strip()
     if not password:
         return HttpResponse("Please enter the password. <br> It helps us make sure someone else won't dissolve your request accidently.")
     if not username:
         return HttpResponse("Please enter your username")
-    L = Person.objects.filter(username=username)
-    if not L.count():
+    people = list(Person.objects.filter(username=username))
+    if not people:
         return HttpResponse("You are not registered!")
-    L = L.filter(password=password)
-    if not L.count():
+    matching_people = [person for person in people if person.check_password(password)]
+    if not matching_people:
         return HttpResponse("Wrong password!")
-    if L.count()!=1:
+    if len(matching_people) != 1:
         return HttpResponse("More than 1 users with same passwords. This shouldn't be happening")
-    person = L.get(password=password)
-    keywords = request.POST["keywords"] or ""
+    person = matching_people[0]
+    keywords = request.POST.get("keywords", "")
     keywords = straighten(keywords)
     today = timezone.now().date()
-    date=request.POST["date"]
-    if not date:
-        date = today
-    else:
-        date = [int(x) for x in date.split('-')]
-        year,mont,day = date
-        date = datetime.date(day=day,month=mont,year=year)
+    raw_date = request.POST.get("date", "")
+    date = parse_date(raw_date) if raw_date else today
+    if date is None:
+        return HttpResponseBadRequest("Enter a valid date.")
     if date > today:
         return HttpResponse("Please enter a valid date ....and don't live in the future =)")
     if request.POST.get("item"):
         if (today - date).days > 4*365:
             return HttpResponse("We don't expect anyone to find something that you lost more than 4 years ago.")
-        if person.item_set.count() > 50 :
+        if person.item_set.count() >= 50 :
             return HttpResponse("You cannot make more requests. Please remove one of the requests by your name to make more.")
         i = person.item_set.create(
-            name=(request.POST["name"] or "unknown").lower(),
-            date=request.POST["date"] or timezone.now().date(),
-            description=request.POST["description"] or "",
+            name=(request.POST.get("name", "") or "unknown").lower(),
+            date=date,
+            description=request.POST.get("description", ""),
             keywords=keywords,
-            image=request.POST["image"] or "media/default.png",
-            location=request.POST["location"] or "unknown",
+            image=request.POST.get("image", "") or "/media/default.png",
+            location=request.POST.get("location", "") or "unknown",
         )
         i.save()
-        return HttpResponse("Your request has been made. View it <a href='https://pranavjoshi.pythonanywhere.com/lostNfound/"+str(i.id)+"'> here </a>.")
+        return HttpResponse("Your request has been made. View it <a href='"+reverse("lostNfound:item", args=[i.id])+"'>here</a>.")
     elif request.POST.get("claim"):
-        if person.claim_set.count() > 50 :
+        if person.claim_set.count() >= 50 :
             return HttpResponse("You cannot make more claims. Please remove one of them by your name to make more.")
         c = person.claim_set.create(
-            name=(request.POST["name"] or "unknown").lower(),
-            date=request.POST["date"] or timezone.now().date(),
-            description=request.POST["description"] or "",
+            name=(request.POST.get("name", "") or "unknown").lower(),
+            date=date,
+            description=request.POST.get("description", ""),
             keywords=keywords,
-            image=request.POST["image"] or "media/default.png",
-            location=request.POST["location"] or "unknown",
+            image=request.POST.get("image", "") or "/media/default.png",
+            location=request.POST.get("location", "") or "unknown",
         )
         c.save()
-        return HttpResponse("Your claim has been made. View it <a href='https://pranavjoshi.pythonanywhere.com/lostNfound/claim/"+str(c.id)+"'> here </a>.")
+        return HttpResponse("Your claim has been made. View it <a href='"+reverse("lostNfound:see_Claim", args=[c.id])+"'>here</a>.")
+    return HttpResponseBadRequest("Choose whether to create an item or a claim.")
 
+@require_POST
 def make_claim(request, item_id):
-    i = Item.objects.get(pk=item_id)
-    username=request.POST["username"]
-    password=request.POST["password"]
-    username=request.POST["username"]
+    i = get_object_or_404(Item, pk=item_id)
+    username=request.POST.get("username", "").strip()
+    password=request.POST.get("password", "")
     if not username :
         return HttpResponse("Please tell us your username.")
     if not password :
         return HttpResponse("Please enter a password")
-    L = Person.objects.filter(username=username)
-    if not L.count():
+    people = list(Person.objects.filter(username=username))
+    if not people:
         return HttpResponse("You are not registered!")
-    L = L.filter(password=password)
-    if not L.count():
+    matching_people = [person for person in people if person.check_password(password)]
+    if not matching_people:
         return HttpResponse("Wrong password!")
-    if L.count()!=1:
+    if len(matching_people) != 1:
         return HttpResponse("More than 1 users with same passwords. This shouldn't be happening")
-    person = L.get(password=password)
-    L =  i.claim_set.filter(person=person)
-    if L.count()>10:
+    person = matching_people[0]
+    existing_claims = i.claim_set.filter(person=person)
+    if existing_claims.count() >= 10:
         return HttpResponse("You have already made many claims. You need to delete one of them first.")
     if request.POST.get("make"):
-        keywords=request.POST["keywords"] or ""
+        keywords=request.POST.get("keywords", "")
         keywords = straighten(keywords)
         today = timezone.now().date()
-        date= request.POST["date"]
-        if not date:
-            date = today
-        else:
-            date = [int(x) for x in date.split('-')]
-            year,month,day = date
-            if year<2000:
-                return HttpResponse("Year less than 2000.")
-            date = datetime.date(day=day,month=month,year=year)
+        raw_date = request.POST.get("date", "")
+        date = parse_date(raw_date) if raw_date else today
+        if date is None:
+            return HttpResponseBadRequest("Enter a valid date.")
+        if date.year < 2000:
+            return HttpResponse("Year less than 2000.")
         if date > today:
             return HttpResponse("Please enter a valid date ....and don't live in the future =)")
         c = person.claim_set.create(
             name=i.name,
             date=date,
-            description=request.POST["description"] or "",
+            description=request.POST.get("description", ""),
             keywords=keywords,
-            image=request.POST["image"] or "default.png",
-            location=request.POST["location"] or "unknown",
+            image=request.POST.get("image", "") or "/media/default.png",
+            location=request.POST.get("location", "") or "unknown",
         )
         c.save()
         i.claim_set.add(c)
-        return HttpResponse("Your claim has been made. View it <a href='https://pranavjoshi.pythonanywhere.com/lostNfound/"+str(i.id)+"/"+str(c.id)+"'> here </a>.")
+        return HttpResponse("Your claim has been made. View it <a href='"+reverse("lostNfound:see_claim", args=[i.id, c.id])+"'>here</a>.")
     elif request.POST.get("link"):
-        claim_id = request.POST["claim_id"]
+        claim_id = request.POST.get("claim_id", "")
         if not claim_id:
             return HttpResponse("please enter the claim id")
-        try:
-            c = Claim.objects.get(pk=claim_id)
-        except:
-            return HttpResponse("This Claim id doesn't exist.")
-        if c.person.username != username:
+        c = get_object_or_404(Claim, pk=claim_id)
+        if c.person_id != person.id:
             return HttpResponse("You have never made this claim. Make sure the id is typed correctly.")
-        if c.person.password != password:
-            return HttpResponse("incorrect password")
         i.claim_set.add(c)
         return HttpResponse("done")
     else:
         return HttpResponse("error")
 
+@require_POST
 def Register(request):
-    username = request.POST['username']
-    name = request.POST['name'] or "unknown"
-    password = request.POST['password']
-    password_conf = request.POST["password_conf"]
-    contact = request.POST['contact'] or "unknown"
-    email = request.POST['email'] or "unknown"
-    address = request.POST['address'] or "unknown"
-    image = request.POST['image'] or "/media/default.png"
+    username = request.POST.get('username', '').strip()
+    name = request.POST.get('name', '') or "unknown"
+    password = request.POST.get('password', '')
+    password_conf = request.POST.get("password_conf", "")
+    contact = request.POST.get('contact', '') or "unknown"
+    email = request.POST.get('email', '') or "unknown"
+    address = request.POST.get('address', '') or "unknown"
+    image = request.POST.get('image', '') or "/media/default.png"
     if not username:
         return HttpResponse("Please type your username")
     if Person.objects.filter(username=username).count():
@@ -384,11 +378,11 @@ def Register(request):
     person = Person(
         username=username,
         name=name,
-        password=password,
         contact=contact,
         email=email,
         image=image,
         address=address,
     )
+    person.set_password(password)
     person.save()
-    return HttpResponse("You are Registered! View yourself <a href='https://pranavjoshi.pythonanywhere.com/lostNfound/person/"+str(person.id)+"'> here </a>.")
+    return HttpResponse("You are Registered! View yourself <a href='"+reverse("lostNfound:see_Person", args=[person.id])+"'>here</a>.")

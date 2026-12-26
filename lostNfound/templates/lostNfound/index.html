@@ -5,14 +5,14 @@
 
 <h1>Lost and Found</h1>
 <ul>
-    <li><a href="/lostNfound/search/"> Found an item and want to return it or want to see if an item you lost has been found? Search the requests and the inventory.</a></li>
-    <li><a href="/lostNfound/Request/"> Lost or Found an item? Report it to us asap! </a></li>
-    <li><a href="/lostNfound/Registration/"> But before anything, register yourself. </a></li>
+    <li><a href="{% url 'lostNfound:search' %}"> Found an item and want to return it or want to see if an item you lost has been found? Search the requests and the inventory.</a></li>
+    <li><a href="{% url 'lostNfound:Request' %}"> Lost or Found an item? Report it to us asap! </a></li>
+    <li><a href="{% url 'lostNfound:Registration' %}"> But before anything, register yourself. </a></li>
     <li>Want to see your Dashboard? Tell us your username (and password to see some private info) . :
-    <form action="/lostNfound/login/" method="post">
+    <form action="{% url 'lostNfound:login' %}" method="post">
     {% csrf_token %}
     <input type="text" name="username" placeholder="username">
-    <input type="text" name="password" placeholder="password">
+    <input type="password" name="password" placeholder="password">
     <input type="submit" value="Go">
     </form>
     </li>

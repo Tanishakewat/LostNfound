@@ -1,6 +1,6 @@
 {% load static %}
 
-<link rel='stylesheet' href='/static/lostNfound/style.css'>
+<link rel="stylesheet" href="{% static 'lostNfound/style.css' %}">
 <script src="{% static 'lostNfound/script.js' %}"></script>
 
 <table>
@@ -27,7 +27,7 @@
         owner
     </td>
     <td>
-        <a href="/lostNfound/person/{{ c.person.id }}">{{ c.person.name }}</a>
+        <a href="{% url 'lostNfound:see_Person' c.person.id %}">{{ c.person.name }}</a>
     </td>
 </tr>
 <tr>
@@ -83,7 +83,7 @@
         image
     </td>
     <td>
-        <img src='{{ c.image }}'>
+        <img src='{{ c.image_url }}'>
     </td>
 </tr>
 </table>
@@ -101,7 +101,7 @@ The claim is for {{ c.items.count }} items so far.
     </tr>
 {% for i in c.items.all %}
     <tr>
-        <td><a href="https://pranavjoshi.pythonanywhere.com/lostNfound/{{ i.id }}/{{ c.id }}/">{{ i.id }}</a></td>
+        <td><a href="{% url 'lostNfound:see_claim' i.id c.id %}">{{ i.id }}</a></td>
         <td>{{ i.name }}</td>
         <td>{{ i.person.name }}</td>
         <td>{{ i.person.contact }}</td>

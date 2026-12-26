@@ -1,5 +1,5 @@
 {% load static %}
-<link rel='stylesheet' href='/static/lostNfound/style.css'>
+<link rel="stylesheet" href="{% static 'lostNfound/style.css' %}">
 <script src="{% static 'lostNfound/script.js' %}"></script>
 
 <table>
@@ -82,7 +82,7 @@
         image
     </td>
     <td>
-        <img src='{{ c.image }}'>
+        <img src='{{ c.image_url }}'>
     </td>
 </tr>
 </table>
@@ -90,7 +90,7 @@
 <form action = "{% url 'lostNfound:dissolve_claim' %}" method="post">
     {% csrf_token %}
     your name : <input type="text" name="owner"><br>
-    password : <input type="text" name="password"><br>
+    password : <input type="password" name="password"><br>
     item id :<input type="number" name="item_id" value= '{{ i.id }}'><br>
     claim id :<input type="number" name="claim_id" value='{{ c.id }}'><br>
     <input type="submit" value = "dissolve" name="dissolve">

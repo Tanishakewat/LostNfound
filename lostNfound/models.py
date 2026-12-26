@@ -1,7 +1,16 @@
 from django.db import models
 from django.utils import timezone
+from django.contrib.auth.hashers import check_password, identify_hasher, make_password
+from django.conf import settings
+from django.utils.crypto import constant_time_compare
 
 # Create your models here.
+
+def _media_image_url(image):
+    if image in {"default.png", "media/default.png"}:
+        return f"{settings.MEDIA_URL}default.png"
+    return image
+
 
 class Person(models.Model):
     username = models.CharField(max_length=100,default="")
@@ -11,6 +20,25 @@ class Person(models.Model):
     email = models.CharField(max_length=1000,default="unknown")
     image = models.TextField(max_length=1000,default="default.png")
     address = models.TextField(max_length=500,default="unknown")
+
+    def set_password(self, raw_password):
+        self.password = make_password(raw_password)
+
+    def check_password(self, raw_password):
+        try:
+            identify_hasher(self.password)
+        except ValueError:
+            if not constant_time_compare(raw_password, self.password):
+                return False
+            self.set_password(raw_password)
+            self.save(update_fields=["password"])
+            return True
+        return check_password(raw_password, self.password)
+
+    @property
+    def image_url(self):
+        return _media_image_url(self.image)
+
     def __repr__(self):
         return self.username
 
@@ -22,10 +50,13 @@ class Item(models.Model):
     description = models.TextField(default="")
     image = models.TextField(max_length=1000,default="default.png")
     location = models.CharField(max_length=1000, default="")
+    @property
+    def image_url(self):
+        return _media_image_url(self.image)
     def __repr__(self):
         return self.name
     def unlink(self,claim_id,password):
-        if self.person.password != password:
+        if not self.person.check_password(password):
             return "wrong password"
         try:
             c = self.claim_set.get(pk=claim_id)
@@ -38,7 +69,7 @@ class Item(models.Model):
         except:
             return "error"
     def dissolve(self,password):
-        if self.person.password != password:
+        if not self.person.check_password(password):
             return "wrong password"
         try:
             for c in self.claim_set.all():
@@ -58,10 +89,13 @@ class Claim(models.Model):
     description = models.TextField(default="")
     image = models.TextField(max_length=1000,default="default.png")
     location = models.CharField(max_length=1000, default="")
+    @property
+    def image_url(self):
+        return _media_image_url(self.image)
     def __repr__(self):
         return self.name
     def unlink(self,item_id,password):
-        if self.person.password != password:
+        if not self.person.check_password(password):
             return "wrong password"
         try:
             i = self.items.get(pk=item_id)
@@ -74,7 +108,7 @@ class Claim(models.Model):
         except:
             return "error"
     def dissolve(self,password):
-        if self.person.password != password:
+        if not self.person.check_password(password):
             return "wrong password"
         try:
             for i in self.items.all():

@@ -1,5 +1,5 @@
 {% load static %}
-<link rel='stylesheet' href='/static/lostNfound/style.css'>
+<link rel="stylesheet" href="{% static 'lostNfound/style.css' %}">
 <script src="{% static 'lostNfound/script.js' %}"></script>
 <table>
 <thead>
@@ -65,7 +65,7 @@
         image
     </td>
     <td>
-        <img src='{{ p.image }}'>
+        <img src='{{ p.image_url }}'>
     </td>
 </tr>
 </table>
@@ -85,7 +85,7 @@
 <tbody>
 {% for c in p.claim_set.all %}
     <tr>
-        <td><a href="https://pranavjoshi.pythonanywhere.com/lostNfound/claim/{{ c.id }}/">{{ c.id }}</a></td>
+        <td><a href="{% url 'lostNfound:see_Claim' c.id %}">{{ c.id }}</a></td>
         <td>{{ c.name }}</td>
         <td>{{ c.date }}</td>
         <td>{{ c.keywords }}</td>
@@ -96,7 +96,7 @@
 {% endif %}
 
 {{ p.item_set.count }} items lost so far.
-{% if p.claim_set.count %}
+{% if p.item_set.count %}
 <table>
 <thead>
     <tr>
@@ -109,7 +109,7 @@
 <tbody>
 {% for i in p.item_set.all %}
     <tr>
-        <td><a href="https://pranavjoshi.pythonanywhere.com/lostNfound/{{ i.id }}/">{{ i.id }}</a></td>
+        <td><a href="{% url 'lostNfound:item' i.id %}">{{ i.id }}</a></td>
         <td>{{ i.name }}</td>
         <td>{{ i.date }}</td>
         <td>{{ i.keywords }}</td>
@@ -138,7 +138,7 @@ Reports :
 {% for r in p.reports.all%}
     <tr>
         <td>
-            <a href="/lostNfound/person/{{ r.criminal.id }}">{{ r.criminal.username }}</a>
+            <a href="{% url 'lostNfound:see_Person' r.criminal.id %}">{{ r.criminal.username }}</a>
         </td>
         <td>
             {{ r.date }}
@@ -150,7 +150,7 @@ Reports :
 {% endfor %}
 </table>
 {% else %}
-<a href="/lostNfound/file_report/{{ p.id }}">
+<a href="{% url 'lostNfound:file_report' p.id %}">
 Do you wish to report this person, or want to clear a report you made earlier? <br>
 Then click here.
 </a>

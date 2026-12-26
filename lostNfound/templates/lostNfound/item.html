@@ -1,5 +1,5 @@
 {% load static %}
-<link rel='stylesheet' href='/static/lostNfound/style.css'>
+<link rel="stylesheet" href="{% static 'lostNfound/style.css' %}">
 <script src="{% static 'lostNfound/script.js' %}"></script>
 
 <table>
@@ -26,7 +26,7 @@
         owner
     </td>
     <td>
-        <a href="/lostNfound/person/{{ i.person.id }}">{{ i.person.name }}</a>
+        <a href="{% url 'lostNfound:see_Person' i.person.id %}">{{ i.person.name }}</a>
     </td>
 </tr>
 <tr>
@@ -82,14 +82,14 @@
         image
     </td>
     <td>
-        <img src='{{ i.image }}'>
+        <img src='{{ i.image_url }}'>
     </td>
 </tr>
 </table>
-<a href='https://pranavjoshi.pythonanywhere.com/lostNfound/{{ i.id }}/claim'>
+<a href="{% url 'lostNfound:claim' i.id %}">
 Do you think you have found this item ? Make a claim and help us out
 </a> <br>
-<a href='https://pranavjoshi.pythonanywhere.com/lostNfound/{{ i.id }}/initiate_dissolve'>
+<a href="{% url 'lostNfound:initiate_dissolve' i.id %}">
 If you have found your lost item, or want to give up the search, click this link to dissolve the request
 </a> <br>
 {{ i.claim_set.count }} claims made so far.
@@ -108,7 +108,7 @@ If you have found your lost item, or want to give up the search, click this link
     </thead>
 {% for c in i.claim_set.all %}
     <tr>
-        <td><a href="https://pranavjoshi.pythonanywhere.com/lostNfound/{{ i.id }}/{{ c.id }}/">{{ c.id }}</a></td>
+        <td><a href="{% url 'lostNfound:see_claim' i.id c.id %}">{{ c.id }}</a></td>
         <td>{{ c.person.name }}</td>
         <td>{{ c.person.contact }}</td>
         <td>{{ c.person.email }}</td>

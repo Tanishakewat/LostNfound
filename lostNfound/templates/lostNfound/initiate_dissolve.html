@@ -20,7 +20,7 @@
         id
     </td>
     <td>
-        <a href="/lostNfound/{{ i.id }}">{{ i.id }}</a>
+        <a href="{% url 'lostNfound:item' i.id %}">{{ i.id }}</a>
     </td>
 </tr>
 <tr>
@@ -36,7 +36,7 @@
         owner
     </td>
     <td>
-        <a href="/lostNfound/person/{{ i.person.id }}">{{ i.person.name }}</a>
+        <a href="{% url 'lostNfound:see_Person' i.person.id %}">{{ i.person.name }}</a>
     </td>
 </tr>
 <tr>
@@ -64,6 +64,6 @@ and click the submit button. <br>
 <form action = "{% url 'lostNfound:dissolve_Request' %}" method="post"><br>
     {% csrf_token %}
     id : <input type="number" name="id"><br>
-    password : <input type="text" placeholder="enter the password" name="password"><br>
+    password : <input type="password" placeholder="enter the password" name="password"><br>
     submit : <input type="submit" value="dissolve">
 </form>

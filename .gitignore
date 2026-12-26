@@ -1,3 +1,22 @@
-.venv/
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+.venv*/
+
+# Local configuration and credentials
+.env
+.env.*
+*.env
+
+# Local databases and collected/uploaded files
+*.sqlite3
+staticfiles/
+media/*
+!media/default.png
+
+# Editor settings
+.vscode/

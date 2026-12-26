@@ -1,5 +1,5 @@
 {% load static %}
-<link rel='stylesheet' href='/static/lostNfound/style.css'>
+<link rel="stylesheet" href="{% static 'lostNfound/style.css' %}">
 <script src="{% static 'lostNfound/script.js' %}"></script>
 
 <h1> Search Results </h1>
@@ -23,12 +23,12 @@
 {% for i in L %}
     <tr>
         {% if isclaim %}
-        <td><a href='/lostNfound/claim/{{ i.id }}'>{{ i.id }}</a></td>
+        <td><a href="{% url 'lostNfound:see_Claim' i.id %}">{{ i.id }}</a></td>
         {% else %}
-        <td><a href='/lostNfound/{{ i.id }}'>{{ i.id }}</a></td>
+        <td><a href="{% url 'lostNfound:item' i.id %}">{{ i.id }}</a></td>
         {% endif %}
         <td>{{ i.name }}</td>
-        <td><a href="/lostNfound/person/{{ i.person.id }}">{{ i.person.name }}</a></td>
+        <td><a href="{% url 'lostNfound:see_Person' i.person.id %}">{{ i.person.name }}</a></td>
         <td>{{ i.person.contact }}</td>
         <td>{{ i.person.email }}</td>
         <td>{{ i.date }}</td>
